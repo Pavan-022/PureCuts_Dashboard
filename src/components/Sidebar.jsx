@@ -184,6 +184,25 @@ const badgeKeyForPathname = (pathname = "") => {
   return "";
 };
 
+const BADGE_STORAGE_KEY = "badgeSeen";
+
+const loadSeenBadgeCounts = () => {
+  try {
+    const stored = localStorage.getItem(BADGE_STORAGE_KEY);
+    return stored ? JSON.parse(stored) : { newUsers: 0, orders: 0, reviews: 0, chats: 0 };
+  } catch {
+    return { newUsers: 0, orders: 0, reviews: 0, chats: 0 };
+  }
+};
+
+const saveSeenBadgeCounts = (counts) => {
+  try {
+    localStorage.setItem(BADGE_STORAGE_KEY, JSON.stringify(counts));
+  } catch {
+    // Silently fail if localStorage is not available
+  }
+};
+
 function NavItem({ item, badgeText }) {
   return (
     <NavLink
@@ -207,12 +226,7 @@ export default function Sidebar() {
     reviews: 0,
     chats: 0,
   });
-  const [seenBadgeCounts, setSeenBadgeCounts] = useState({
-    newUsers: 0,
-    orders: 0,
-    reviews: 0,
-    chats: 0,
-  });
+  const [seenBadgeCounts, setSeenBadgeCounts] = useState(() => loadSeenBadgeCounts());
 
   const canView = (item) => {
     if (isSuperAdmin) return true;
@@ -330,10 +344,12 @@ export default function Sidebar() {
       const currentSeen = Number(prev[key] || 0);
       const currentCount = Number(badgeCounts[key] || 0);
       if (currentSeen >= currentCount) return prev;
-      return {
+      const updated = {
         ...prev,
         [key]: currentCount,
       };
+      saveSeenBadgeCounts(updated);
+      return updated;
     });
   }, [location.pathname, badgeCounts]);
 
